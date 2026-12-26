@@ -32,7 +32,7 @@ A DSH Web UI plugin that turns the composer's model list into a provider accordi
 
 ### 兼容性
 
-- 在 DeepSeek Harness Desktop `0.2.1-rc.3` 上开发和验证；
+- 在 DeepSeek Harness Desktop `0.3.0-rc.2` 上开发和验证，`package.json` 的 `engines.dsh` 要求 `^0.3.0-rc.2`；
 - 依赖官方 `@deepseek-ai/dsh-client-ui-model-selection` 与 `@deepseek-ai/dsh-client-ui-conversation` 已启用；
 - 只替换输入框里的模型控件；`/model` 命令弹出的选择器保持官方实现。
 
@@ -40,9 +40,11 @@ A DSH Web UI plugin that turns the composer's model list into a provider accordi
 
 模型控件是槽位 `conversation.input.model`（`single`）。官方插件以 `priority: 0` 注册；本插件以 `priority: -1` 注册，按槽位规则「优先级最低者渲染」，从而盖住官方控件。数据仍走官方通道：
 
-- `ctx.remote.session.modelCatalog()` 读取供应商分组、模型和推理等级；
-- `ctx.remote.session.selectModel()` 写回当前会话的选择；
-- 当前选择来自会话投影 `modelSelection`，通过槽位的 `useProjection` 读取。
+- `ctx.remote.models.catalog()` 读取供应商分组、模型和推理等级；
+- `ctx.remote.session.selectModel()` 写回当前会话的选择（可继续的子代理会话走 `ctx.remote.subagents.selectModelByUser()`）；
+- 当前选择来自会话投影 `modelSelection`，通过槽位的 `useProjection` 读取；
+- 根菜单通过 `conversation.input.model.options` / `conversation.input.model.pane` 继续渲染其他插件（例如 Agent Team）追加的菜单项和二级面板；
+- 如果安装了视觉工具包（`@anionex/dsh-vision-toolkit`）的透明图片输入变体路由，会把 `vision-toolkit-*` 变体与上游供应商合并成一行：纯文本模型选中时仍走变体路由（图片功能不受影响），原生多模态模型走原路由；名字带 `(Vision Toolkit)` 的显式变体仍单独显示。
 
 因此切换模型的行为、权限和失败提示与官方一致，插件本身不保存任何模型状态。
 
@@ -95,7 +97,7 @@ This is a profile-level plugin: it applies to every session in the current DSH p
 
 ### Compatibility
 
-- Developed and verified on DeepSeek Harness Desktop `0.2.1-rc.3`;
+- Developed and verified on DeepSeek Harness Desktop `0.3.0-rc.2`; `engines.dsh` requires `^0.3.0-rc.2`;
 - Requires the shipped `@deepseek-ai/dsh-client-ui-model-selection` and `@deepseek-ai/dsh-client-ui-conversation` plugins;
 - Replaces only the composer seat; the `/model` command popup stays stock.
 
@@ -103,9 +105,11 @@ This is a profile-level plugin: it applies to every session in the current DSH p
 
 `conversation.input.model` is a `single` slot. The shipped seat registers at `priority: 0`; this plugin registers at `priority: -1`, and the slot renders the lowest priority. Data still flows through the official channel:
 
-- `ctx.remote.session.modelCatalog()` for provider groups, models, and reasoning levels;
-- `ctx.remote.session.selectModel()` to persist the session's selection;
-- the current selection comes from the session's `modelSelection` projection via the slot's `useProjection`.
+- `ctx.remote.models.catalog()` for provider groups, models, and reasoning levels;
+- `ctx.remote.session.selectModel()` to persist the session's selection (`ctx.remote.subagents.selectModelByUser()` for continuable subagent sessions);
+- the current selection comes from the session's `modelSelection` projection via the slot's `useProjection`;
+- the root menu keeps rendering `conversation.input.model.options` / `conversation.input.model.pane` contributions (for example Agent Team's menu item and detail pane);
+- when the vision toolkit's (`@anionex/dsh-vision-toolkit`) transparent image-input variant routes are present, its `vision-toolkit-*` variants are merged into the upstream provider as one row: text-only models still select the variant route (images keep working) while native multimodal models keep the upstream route. Explicit variants whose names include `(Vision Toolkit)` remain separate entries.
 
 The plugin stores no model state of its own, so switching behavior, authorization, and failures match the shipped control.
 

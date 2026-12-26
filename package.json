@@ -1,8 +1,11 @@
 {
   "name": "dsh-model-provider-picker",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "dsh": "^0.3.0-rc.2"
+  },
   "description": "Provider accordion for the DeepSeek Harness composer model selector",
   "license": "MIT",
   "exports": {
